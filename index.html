@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Void Parry — 3D Timing Parry Action Browser Game | browsergame.fun</title>
+    <meta name="title" content="Void Parry — 3D Timing Parry Action Browser Game | browsergame.fun" />
+    <meta
+      name="description"
+      content="Play Void Parry free in your browser — 3D third-person timing parry game with 5 cosmic arenas, 8-streak Awakened mode, mobile touch controls, and global leaderboards."
+    />
+    <meta
+      name="keywords"
+      content="void parry, 3d parry game, timing action browser game, deflect projectiles game, threejs 3d webgl game, rhythm parry combat game, awakened combo streak, free browser games, no download 3d action game, mobile touch parry game, cosmic arena arcade game, browsergame.fun"
+    />
+    <meta name="author" content="BrowserGame.fun" />
+    <meta name="application-name" content="Void Parry" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#0a0e1a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href="https://voidparry.browsergame.fun/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Void Parry" />
+    <meta property="og:title" content="Void Parry — 3D Timing Parry Action Browser Game" />
+    <meta
+      property="og:description"
+      content="Stand your ground, smash incoming meteors and Void Cores on impact, and ignite 2x Awakened form at 8 parries — playable free on desktop and mobile."
+    />
+    <meta property="og:url" content="https://voidparry.browsergame.fun/" />
+    <meta property="og:image" content="https://voidparry.browsergame.fun/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Void Parry — 3D Timing Parry Action Game on Neon Cosmic Arena" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://voidparry.browsergame.fun/" />
+    <meta name="twitter:title" content="Void Parry — 3D Timing Parry Action Browser Game" />
+    <meta
+      name="twitter:description"
+      content="Stand your ground, smash incoming meteors and Void Cores on impact, and ignite 2x Awakened form at 8 parries."
+    />
+    <meta name="twitter:image" content="https://voidparry.browsergame.fun/og-image.png" />
+    <meta name="twitter:image:alt" content="Void Parry — 3D Timing Parry Action Game" />
+
+    <!-- Structured Data (Schema.org JSON-LD): VideoGame -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Void Parry",
+        "url": "https://voidparry.browsergame.fun/",
+        "image": "https://voidparry.browsergame.fun/og-image.png",
+        "description": "3D third-person timing parry action game built with Three.js, 5 playable cosmic arenas, Awakened 8-streak overdrive, and mobile touch controls.",
+        "genre": ["Action", "Arcade", "Timing", "3D Browser Game"],
+        "keywords": "void parry, 3d parry game, timing action browser game, deflect projectiles, awakened mode, free 3d webgl game, mobile browser game",
+        "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires JavaScript, WebGL, and Web Audio API.",
+        "inLanguage": "en",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        },
+        "author": {
+          "@type": "Organization",
+          "name": "BrowserGame.fun",
+          "url": "https://browsergame.fun"
+        },
+        "playMode": "SinglePlayer",
+        "numberOfPlayers": {
+          "@type": "QuantitativeValue",
+          "minValue": 1,
+          "maxValue": 1
+        },
+        "featureList": [
+          "5 cosmic arenas: Deep Void, Neon Rooftop, Red Canyon, Storm Overpass, Arctic Outpost",
+          "Millisecond-tuned parry and block timing windows for desktop and mobile",
+          "8-parry Awakened Overdrive with 2x score multiplier",
+          "Tap-to-beat audio/input calibration and global arena leaderboards"
+        ]
+      }
+    </script>
+
+    <!-- Structured Data (Schema.org JSON-LD): FAQPage -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do you play Void Parry?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Move across the arena with WASD or Arrow keys (or the left touch joystick on mobile) and press Space, J, Left Click, or Smash right as the shrinking cyan timing ring meets an incoming projectile."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Void Parry free and playable on mobile?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, Void Parry is 100% free in your browser with zero downloads and includes mobile landscape fullscreen support, a floating touch joystick, and a dedicated Smash button."
+            }
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body data-platform="desktop">
+    <canvas id="game-canvas"></canvas>
+    <canvas id="impact-canvas"></canvas>
+    <div id="screen-wipe"></div>
+
+    <!-- Loading Screen (only shown if Play is clicked before background 3D preload finishes) -->
+    <div id="screen-loading" class="overlay-screen hidden">
+      <div class="comic-panel loading-box">
+        <div class="title-kicker">INITIALIZING VOID</div>
+        <div class="loading-bar-track"><div id="loading-bar-fill"></div></div>
+        <div id="loading-label">PREPARING ASSETS...</div>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="screen-title" class="overlay-screen">
+      <div class="title-header">
+        <div class="title-kicker">PRECISION TIMING ACTION</div>
+        <h1 class="title-logo">VOID <span>PARRY</span></h1>
+        <p class="title-tagline">STAND YOUR GROUND. SMASH ON IMPACT. AWAKEN AT 8.</p>
+        <div class="map-selector" role="group" aria-label="Select Arena Map">
+          <button type="button" class="map-pill active" data-map="void">DEEP VOID</button>
+          <button type="button" class="map-pill" data-map="rooftop">NEON ROOFTOP</button>
+          <button type="button" class="map-pill" data-map="desert">RED CANYON</button>
+          <button type="button" class="map-pill" data-map="overpass">STORM OVERPASS</button>
+          <button type="button" class="map-pill" data-map="arctic">ARCTIC OUTPOST</button>
+        </div>
+        <div class="title-actions">
+          <button id="btn-play" class="comic-btn">PLAY</button>
+          <button id="btn-howto" class="comic-btn accent-yellow">HOW TO PLAY / PRACTICE</button>
+          <button id="btn-community-title" class="comic-btn secondary">LEADERBOARD &amp; COMMENTS</button>
+          <button id="btn-settings-title" class="comic-btn secondary">SETTINGS</button>
+          <button id="btn-fullscreen" class="comic-btn secondary">FULLSCREEN</button>
+        </div>
+        <div class="key-hints-bar">
+          MOVE: WASD / ARROWS &nbsp;·&nbsp; SMASH: SPACE / J / LEFT CLICK &nbsp;·&nbsp; PAUSE: ESC / P
+        </div>
+      </div>
+
+      <div class="comic-panel title-stats">
+        <div class="stat-chip">
+          <small>BEST SCORE</small>
+          <strong id="title-best-score">0</strong>
+        </div>
+        <div class="stat-chip">
+          <small>BEST STREAK</small>
+          <strong id="title-best-streak">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- How to Play Screen -->
+    <div id="screen-howto" class="overlay-screen hidden">
+      <div class="comic-panel modal-card">
+        <h2 class="modal-title">HOW TO PLAY</h2>
+        <div class="howto-grid">
+          <div class="howto-item">
+            <h3>PARRY (0 DMG · 100 BASE)</h3>
+            <p>
+              Smash right as the shrinking cyan ring meets the incoming object (within 120 ms early
+              or 30 ms late on desktop; 140 ms / 40 ms on mobile).
+            </p>
+          </div>
+          <div class="howto-item yellow">
+            <h3>BLOCK (CHIP DMG · 40 BASE)</h3>
+            <p>
+              Pressing 120–300 ms early blocks the hit for reduced damage and resets your streak.
+              Early timing appears in milliseconds under BLOCK.
+            </p>
+          </div>
+          <div class="howto-item red">
+            <h3>NO BUTTON MASHING</h3>
+            <p>
+              Swinging too early or at nothing whiffs, locking smash for 400 ms and resetting your
+              streak. Objects home in—turn to face them within 70°!
+            </p>
+          </div>
+          <div class="howto-item">
+            <h3>AWAKENED MODE (8 PARRIES)</h3>
+            <p>
+              8 consecutive parries ignite Awakened form for 10 seconds: 2× score and every Block
+              converts to a full Parry. One Miss ends it immediately.
+            </p>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-start-practice" class="comic-btn accent-yellow">START PRACTICE ROUND</button>
+          <button id="btn-howto-back" class="comic-btn secondary">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gameplay HUD -->
+    <div id="hud-layer" class="hidden">
+      <button id="btn-pause-hud" class="comic-btn secondary">PAUSE</button>
+      <div id="hud-practice-pill" class="hidden">PRACTICE · PARRIES 0/3</div>
+
+      <div id="hud-health-wrap" class="comic-panel">
+        <div class="hp-header">
+          <span>HEALTH</span>
+          <strong id="hud-hp-value">100</strong>
+        </div>
+        <div id="hud-hp-segments">
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+          <div class="hp-seg"></div>
+        </div>
+      </div>
+
+      <div id="hud-score-wrap" class="comic-panel">
+        <small>SCORE</small>
+        <div id="hud-score-value">0</div>
+      </div>
+
+      <div id="hud-streak-box">
+        <div id="hud-streak-value">0</div>
+        <div id="hud-streak-mult">×1.0</div>
+      </div>
+
+      <!-- 8-segment Awakened Charge Ring -->
+      <div id="awakened-ring-wrap">
+        <svg viewBox="0 0 100 100" width="96" height="96" aria-label="Awakened charge ring">
+          <path class="awk-seg" d="M 54 10 A 40 40 0 0 1 78 21" />
+          <path class="awk-seg" d="M 81 26 A 40 40 0 0 1 90 48" />
+          <path class="awk-seg" d="M 90 54 A 40 40 0 0 1 79 78" />
+          <path class="awk-seg" d="M 74 81 A 40 40 0 0 1 52 90" />
+          <path class="awk-seg" d="M 46 90 A 40 40 0 0 1 22 79" />
+          <path class="awk-seg" d="M 19 74 A 40 40 0 0 1 10 52" />
+          <path class="awk-seg" d="M 10 46 A 40 40 0 0 1 21 22" />
+          <path class="awk-seg" d="M 26 19 A 40 40 0 0 1 48 10" />
+        </svg>
+        <div id="awakened-ring-label">0/8</div>
+      </div>
+
+      <div id="judgement-popup" class="judgement-popup">
+        <div id="judgement-popup-text">PARRY</div>
+        <div id="judgement-popup-sub" class="hidden"></div>
+      </div>
+
+      <div id="streak-banner">5 PARRY STREAK!</div>
+
+      <div id="practice-complete-banner" class="comic-panel hidden">
+        <strong>PRACTICE COMPLETE! YOU'VE GOT THE TIMING.</strong>
+        <button id="btn-practice-next" class="comic-btn">START REAL RUN</button>
+      </div>
+    </div>
+
+    <!-- Mobile Multi-Touch Controls -->
+    <div id="mobile-controls" class="hidden">
+      <div id="joystick-zone"></div>
+      <div id="joystick-base"><div id="joystick-knob"></div></div>
+      <button id="btn-smash-mobile" type="button">SMASH</button>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="overlay-screen hidden" style="background: rgba(5, 8, 16, 0.72)">
+      <div class="comic-panel modal-card" style="max-width: 440px">
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-actions" style="flex-direction: column">
+          <button id="btn-resume" class="comic-btn">RESUME (3-COUNT)</button>
+          <button id="btn-restart-pause" class="comic-btn accent-yellow">RESTART RUN</button>
+          <button id="btn-settings-pause" class="comic-btn secondary">SETTINGS</button>
+          <button id="btn-quit-pause" class="comic-btn secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Count Resume Countdown -->
+    <div id="countdown-overlay" class="hidden">
+      <div id="countdown-number">3</div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="screen-results" class="overlay-screen hidden" style="background: rgba(5, 8, 16, 0.82)">
+      <div class="comic-panel modal-card">
+        <h2 class="modal-title">RUN COMPLETE</h2>
+        <div class="results-grid">
+          <div class="rank-badge" id="res-rank">A</div>
+          <div class="results-stats">
+            <div class="stat-chip"><small>SCORE</small><strong id="res-score">0</strong></div>
+            <div class="stat-chip"><small>BEST SCORE</small><strong id="res-best-score">0</strong></div>
+            <div class="stat-chip"><small>BEST STREAK</small><strong id="res-streak">0</strong></div>
+            <div class="stat-chip"><small>ACCURACY</small><strong id="res-accuracy">0%</strong></div>
+          </div>
+        </div>
+        <div id="res-breakdown">PARRY 0 · BLOCK 0 · MISS 0 · WHIFF 0</div>
+        <div class="modal-actions">
+          <button id="btn-play-again" class="comic-btn">PLAY AGAIN</button>
+          <button id="btn-community-results" class="comic-btn accent-yellow">LEADERBOARD &amp; COMMENTS</button>
+          <button id="btn-results-title" class="comic-btn secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="overlay-screen hidden">
+      <div class="comic-panel modal-card">
+        <h2 class="modal-title">SETTINGS</h2>
+        <div class="setting-row">
+          <label for="set-offset">INPUT / AUDIO OFFSET</label>
+          <div>
+            <input id="set-offset" type="range" min="-100" max="100" step="5" value="0" />
+            <span id="set-offset-val">0 ms</span>
+          </div>
+        </div>
+        <div class="cal-row">
+          <button id="btn-calibrate" type="button" class="comic-btn accent-yellow" style="font-size: 0.95rem; padding: 0.45rem 1.1rem">
+            TAP-TO-BEAT CALIBRATION
+          </button>
+          <span id="cal-status"></span>
+        </div>
+        <div class="setting-row">
+          <label for="set-sfx">SFX VOLUME</label>
+          <div>
+            <input id="set-sfx" type="range" min="0" max="100" step="5" value="85" />
+            <span id="set-sfx-val">85%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label for="set-music">MUSIC VOLUME</label>
+          <div>
+            <input id="set-music" type="range" min="0" max="100" step="5" value="45" />
+            <span id="set-music-val">45%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label for="set-quality">QUALITY TIER</label>
+          <select id="set-quality">
+            <option value="auto">AUTO</option>
+            <option value="low">LOW</option>
+            <option value="medium">MEDIUM</option>
+            <option value="high">HIGH</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-ring">TIMING RING</label>
+          <input id="set-ring" type="checkbox" checked />
+        </div>
+        <div class="setting-row">
+          <label for="set-flashes">IMPACT FLASHES (≤3/S)</label>
+          <input id="set-flashes" type="checkbox" checked />
+        </div>
+        <div class="setting-row">
+          <label for="set-shake">CAMERA SHAKE</label>
+          <input id="set-shake" type="checkbox" checked />
+        </div>
+        <div class="setting-row">
+          <label for="set-vibration">MOBILE VIBRATION</label>
+          <input id="set-vibration" type="checkbox" checked />
+        </div>
+        <div class="setting-row">
+          <label for="set-debug">DEBUG OVERLAY (d PER PRESS)</label>
+          <input id="set-debug" type="checkbox" />
+        </div>
+        <div class="modal-actions">
+          <button id="btn-settings-close" class="comic-btn">DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debug Overlay -->
+    <div id="debug-overlay" class="hidden">FPS: 60 | LAST: —</div>
+
+    <!-- Mobile Portrait Rotate Prompt -->
+    <div id="rotate-prompt">
+      <div class="comic-panel modal-card" style="max-width: 380px">
+        <h2 class="modal-title">ROTATE TO LANDSCAPE</h2>
+        <p style="font-size: 1.1rem; margin-bottom: 16px">Void Parry plays best in horizontal fullscreen with dual-thumb controls.</p>
+        <button id="btn-enter-landscape" type="button" class="comic-btn" style="font-size: 1rem">ENTER FULLSCREEN LANDSCAPE</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
