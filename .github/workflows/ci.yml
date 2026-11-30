@@ -1,4 +1,4 @@
-name: CI & Deploy to Cloudflare Workers
+name: CI Checks
 
 on:
   push:
@@ -10,15 +10,12 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-void-parry-${{ github.ref }}
+  group: ci-void-parry-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  check:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      deployments: write
 
     steps:
       - name: Checkout repository
@@ -45,10 +42,3 @@ jobs:
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST || 'https://us.i.posthog.com' }}
           VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.browsergame.fun' }}
         run: npm run build
-
-      - name: Deploy to Cloudflare Workers
-        if: github.event_name != 'pull_request'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
