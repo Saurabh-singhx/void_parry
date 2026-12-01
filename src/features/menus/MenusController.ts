@@ -118,8 +118,9 @@ export class MenusController {
 
   public syncPortraitPrompt(): void {
     const portrait = isMobilePortrait();
+    const inActivePlay = this.currentScreen === 'playing' || this.currentScreen === 'paused';
     const promptEl = document.getElementById('rotate-prompt');
-    promptEl?.classList.toggle('visible', portrait);
+    promptEl?.classList.toggle('visible', portrait && inActivePlay);
     if (portrait !== this.lastPortrait) {
       this.lastPortrait = portrait;
       this.cb?.onPortraitChange?.(portrait);
@@ -162,6 +163,7 @@ export class MenusController {
       this.el(id).classList.toggle('hidden', !visible);
     }
     this.el('mobile-controls').classList.toggle('hidden', screen !== 'playing');
+    this.syncPortraitPrompt();
   }
 
   public showCountdown(count: number | null): void {

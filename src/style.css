@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&display=swap');
-
 :root {
   --navy-base: #0a0e1a;
   --navy-panel: rgba(12, 18, 34, 0.9);
@@ -268,6 +266,24 @@ body {
   letter-spacing: 0.06em;
   color: #a9bede;
   margin-top: 8px;
+}
+
+.title-hub-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.45);
+}
+
+.title-hub-link:hover,
+.title-hub-link:focus-visible {
+  color: var(--yellow);
+  border-bottom-color: var(--yellow);
+  outline: none;
 }
 
 body[data-platform='mobile'] .key-hints-bar {
@@ -878,12 +894,6 @@ body[data-platform='desktop'] #mobile-controls {
 
 #rotate-prompt.visible {
   display: flex;
-}
-
-@media (pointer: coarse) and (orientation: portrait) {
-  #rotate-prompt {
-    display: flex;
-  }
 }
 
 /* Compact responsive adjustments for mobile landscape & narrow screens */
