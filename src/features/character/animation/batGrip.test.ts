@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BAT_AXIS_LOCAL, LH_PALM_LOCAL, RH_PALM_LOCAL, updateBatGrip } from './batGrip.ts';
+import { BAT_AXIS_LOCAL, BAT_AXIS_LOCAL_LEFT, LH_PALM_LOCAL, RH_PALM_LOCAL, updateBatGrip } from './batGrip.ts';
 
 function makeHandRig(rhPos: THREE.Vector3, lhPos: THREE.Vector3) {
   const root = new THREE.Group();
@@ -47,5 +47,21 @@ describe('updateBatGrip', () => {
     const batDirLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(batAnchor.quaternion).normalize();
     expect(batDirLocal.dot(BAT_AXIS_LOCAL)).toBeGreaterThan(0.999);
     expect(batAnchor.position.distanceTo(RH_PALM_LOCAL)).toBeLessThan(0.001);
+  });
+
+  it('mounts bat onto leftHandBone with mirrored fist axis during left-handed parry_2', () => {
+    const rhPos = new THREE.Vector3(-0.4, 1.2, 0.2);
+    const lhPos = new THREE.Vector3(0.5, 0.8, -0.3);
+    const { rh, lh, batAnchor } = makeHandRig(rhPos, lhPos);
+
+    updateBatGrip(rh, lh, batAnchor, true);
+    expect(batAnchor.parent).toBe(lh);
+
+    const batDirLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(batAnchor.quaternion).normalize();
+    expect(batDirLocal.dot(BAT_AXIS_LOCAL_LEFT)).toBeGreaterThan(0.999);
+    expect(batAnchor.position.distanceTo(LH_PALM_LOCAL)).toBeLessThan(0.001);
+
+    updateBatGrip(rh, lh, batAnchor, false);
+    expect(batAnchor.parent).toBe(rh);
   });
 });

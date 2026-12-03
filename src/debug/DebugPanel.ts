@@ -81,6 +81,19 @@ export function mountDebugPanel(target: DebugPanelTarget): void {
   const liveBox = document.createElement('div');
   liveBox.style.cssText = 'background:rgba(0,240,255,0.08);padding:4px 6px;margin-bottom:6px;white-space:pre;font-size:11px;color:#8ef6ff';
   window.setInterval(() => { liveBox.textContent = target.getDebugText(); }, 100);
+
+  const labBtn = document.createElement('button');
+  labBtn.textContent = 'OPEN VOID PARRY LAB (?lab=1)';
+  labBtn.style.cssText =
+    'margin-bottom:6px;width:100%;background:#00f0ff;color:#050811;border:none;padding:5px;font-weight:bold;cursor:pointer;font:11px monospace';
+  labBtn.addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('debug');
+    url.searchParams.set('lab', '1');
+    window.location.href = url.toString();
+  });
+
+  panel.appendChild(labBtn);
   panel.appendChild(viewBar);
   panel.appendChild(slowRow);
   panel.appendChild(liveBox);

@@ -1,4 +1,44 @@
-import type { TransformOffset } from '@shared/types.ts';
+import type { MapId, TransformOffset } from '@shared/types.ts';
+
+export interface AwakenedVisualTheme {
+  primaryHex: number;
+  secondaryHex: number;
+  emissiveHex: number;
+  eyeHex: number;
+}
+
+export const AWAKENED_THEME_BY_MAP: Record<MapId, AwakenedVisualTheme> = {
+  void: {
+    primaryHex: 0x00f0ff,
+    secondaryHex: 0xa855f7,
+    emissiveHex: 0x2088aa,
+    eyeHex: 0xe0fbff,
+  },
+  rooftop: {
+    primaryHex: 0xff2e93,
+    secondaryHex: 0x00f0ff,
+    emissiveHex: 0xb01e6e,
+    eyeHex: 0xff9ad0,
+  },
+  desert: {
+    primaryHex: 0xff8c24,
+    secondaryHex: 0xffd600,
+    emissiveHex: 0xc24914,
+    eyeHex: 0xffe08a,
+  },
+  overpass: {
+    primaryHex: 0x38bdf8,
+    secondaryHex: 0xfacc15,
+    emissiveHex: 0x1b74b8,
+    eyeHex: 0xfef08a,
+  },
+  arctic: {
+    primaryHex: 0x4effc6,
+    secondaryHex: 0x7dd3fc,
+    emissiveHex: 0x1a8f72,
+    eyeHex: 0xc4fff0,
+  },
+};
 
 export const CHARACTER_CONFIG = {
   models: {
@@ -48,7 +88,7 @@ export const CHARACTER_CONFIG = {
   animation: {
     crossfadeSec: 0.09,
     swingFadeInSec: 0.05,
-    swingFadeOutSec: 0.15,
+    swingFadeOutSec: 0.2,
     minWindupMs: 50,
     maxWindupMs: 300,
     awakenedTransformMs: 800,

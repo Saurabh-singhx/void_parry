@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ModelLoader } from '@core/assets/ModelLoader.ts';
-import type { SwingType, TransformOffset, Vec3Like } from '@shared/types.ts';
+import type { MapId, SwingType, TransformOffset, Vec3Like } from '@shared/types.ts';
 import { AnimationController, type RigAnimationBinding } from './animation/AnimationController.ts';
 import { stripHorizontalHipTranslation, type LocomotionWeights } from './animation/locomotion.ts';
+import { mirrorClipSagittal } from './animation/mirror.ts';
 import {
   applyOffset,
   attachProceduralHelicalWire,
@@ -13,7 +14,9 @@ import {
   findBoneOrThrow,
   normalizeProp,
 } from './attachments.ts';
-import { CHARACTER_CONFIG } from './config.ts';
+import { AWAKENED_THEME_BY_MAP, CHARACTER_CONFIG } from './config.ts';
+import { smoothHeroNormals } from './geometry.ts';
+import { cleanHeroMaterial } from './materials.ts';
 
 interface LoadedForm extends RigAnimationBinding {
   hatAnchor: THREE.Group;
@@ -39,10 +42,15 @@ export class CharacterController {
   private awakenedForm: LoadedForm | null = null;
   private activeForm: LoadedForm | null = null;
   private isAwakenedVisual = false;
+  private currentMapId: MapId = 'void';
 
   private readonly awakenedEyesGroup = new THREE.Group();
-  private readonly awakenedSmokePoints: THREE.Points;
-  private readonly awakenedFragments: THREE.Group;
+  private readonly eyeMat = new THREE.MeshBasicMaterial({ color: 0xe0fbff });
+  private readonly awakenedAuraGroup = new THREE.Group();
+  private readonly auraGroundDisc: THREE.Mesh;
+  private readonly auraMotes: THREE.Points;
+  private readonly auraGroundMat: THREE.MeshBasicMaterial;
+  private readonly auraMoteMat: THREE.PointsMaterial;
 
   private readonly tmpBase = new THREE.Vector3();
   private readonly tmpTip = new THREE.Vector3();
@@ -50,23 +58,43 @@ export class CharacterController {
   constructor() {
     this.group.add(this.createContactShadow());
 
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const lEye = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.015), eyeMat);
+    const lEye = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.015), this.eyeMat);
     lEye.position.set(-0.042, 0.03, 0.11);
     lEye.rotation.z = -0.15;
-    const rEye = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.015), eyeMat);
+    const rEye = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.015), this.eyeMat);
     rEye.position.set(0.042, 0.03, 0.11);
     rEye.rotation.z = 0.15;
     this.awakenedEyesGroup.add(lEye, rEye);
     this.awakenedEyesGroup.visible = false;
 
-    this.awakenedSmokePoints = this.createAwakenedSmoke();
-    this.awakenedSmokePoints.visible = false;
-    this.group.add(this.awakenedSmokePoints);
+    const glowTex = this.createSoftGlowTexture();
+    this.auraGroundMat = new THREE.MeshBasicMaterial({
+      map: glowTex,
+      color: 0x00f0ff,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.auraGroundDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), this.auraGroundMat);
+    this.auraGroundDisc.rotation.x = -Math.PI / 2;
+    this.auraGroundDisc.position.y = 0.022;
 
-    this.awakenedFragments = this.createAwakenedFragments();
-    this.awakenedFragments.visible = false;
-    this.group.add(this.awakenedFragments);
+    this.auraMoteMat = new THREE.PointsMaterial({
+      map: glowTex,
+      color: 0xa855f7,
+      size: 0.11,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.auraMotes = this.createAwakenedMotes(this.auraMoteMat);
+
+    this.awakenedAuraGroup.add(this.auraGroundDisc, this.auraMotes);
+    this.awakenedAuraGroup.visible = false;
+    this.group.add(this.awakenedAuraGroup);
+    this.setMapTheme(this.currentMapId);
   }
 
   public async preloadAssets(onProgress: (fraction: number, label: string) => void): Promise<void> {
@@ -120,12 +148,14 @@ export class CharacterController {
     model.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (mesh.isMesh) {
+        smoothHeroNormals(mesh.geometry);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const m of mats) {
           const std = m as THREE.MeshStandardMaterial;
           if (!std.isMeshStandardMaterial) continue;
+          cleanHeroMaterial(std);
           for (const tex of [std.map, std.roughnessMap, std.metalnessMap, std.normalMap]) {
             if (!tex) continue;
             tex.anisotropy = 8;
@@ -159,9 +189,16 @@ export class CharacterController {
 
     const mixer = new THREE.AnimationMixer(model);
     const actions = new Map<string, THREE.AnimationAction>();
+    let parry1CleanClip: THREE.AnimationClip | null = null;
     for (const clip of gltf.animations) {
-      const cleanClip = stripHorizontalHipTranslation(clip);
-      actions.set(cleanClip.name.toLowerCase(), mixer.clipAction(cleanClip));
+      const cleanClip = stripHorizontalHipTranslation(clip, CHARACTER_CONFIG.bones.hips, 0, 0);
+      const lower = cleanClip.name.toLowerCase();
+      if (lower === 'parry_1') parry1CleanClip = cleanClip;
+      actions.set(lower, mixer.clipAction(cleanClip));
+    }
+    if (parry1CleanClip) {
+      const mirroredParry2 = mirrorClipSagittal(parry1CleanClip, 'parry_2');
+      actions.set('parry_2', mixer.clipAction(mirroredParry2));
     }
 
     return {
@@ -187,31 +224,44 @@ export class CharacterController {
     }
   }
 
+  public setMapTheme(mapId: MapId): void {
+    this.currentMapId = mapId;
+    const theme = AWAKENED_THEME_BY_MAP[mapId] ?? AWAKENED_THEME_BY_MAP.void;
+    this.eyeMat.color.setHex(theme.eyeHex);
+    this.auraGroundMat.color.setHex(theme.primaryHex);
+    this.auraMoteMat.color.setHex(theme.secondaryHex);
+    this.applyAwakenedBodyTint(this.isAwakenedVisual, theme.emissiveHex);
+  }
+
+  private applyAwakenedBodyTint(active: boolean, emissiveHex: number): void {
+    if (!this.heroForm || this.awakenedForm) return;
+    this.heroForm.root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        const std = m as THREE.MeshStandardMaterial;
+        if (!std.isMeshStandardMaterial) continue;
+        std.color.setHex(active ? 0x262d3d : 0xffffff);
+        std.emissive.setHex(active ? emissiveHex : 0x000000);
+        std.emissiveIntensity = active ? 0.58 : 0;
+      }
+    });
+  }
+
   public setAwakened(active: boolean): void {
     this.isAwakenedVisual = active;
+    const theme = AWAKENED_THEME_BY_MAP[this.currentMapId] ?? AWAKENED_THEME_BY_MAP.void;
     if (this.heroForm && this.awakenedForm) {
       this.heroForm.root.visible = !active;
       this.awakenedForm.root.visible = active;
       this.activeForm = active ? this.awakenedForm : this.heroForm;
       this.anim.bind(this.activeForm);
-    } else if (this.heroForm) {
-      // Same hero model for Awakened: shift material into shadowed void silhouette + cyan-white emissive glow
-      this.heroForm.root.traverse((obj) => {
-        const mesh = obj as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const m of mats) {
-          const std = m as THREE.MeshStandardMaterial;
-          if (!std.isMeshStandardMaterial) continue;
-          std.color.setHex(active ? 0x262d3d : 0xffffff);
-          std.emissive.setHex(active ? 0x2088aa : 0x000000);
-          std.emissiveIntensity = active ? 0.55 : 0;
-        }
-      });
+    } else {
+      this.applyAwakenedBodyTint(active, theme.emissiveHex);
     }
     this.awakenedEyesGroup.visible = active;
-    this.awakenedSmokePoints.visible = active;
-    this.awakenedFragments.visible = active;
+    this.awakenedAuraGroup.visible = active;
     if (active) this.anim.triggerReaction('awaken');
   }
 
@@ -239,6 +289,14 @@ export class CharacterController {
     return this.anim.getLocomotionWeights();
   }
 
+  public getAnimState(): string {
+    return this.anim.getState();
+  }
+
+  public getActiveOverrideClipName(): string | null {
+    return this.anim.getActiveOverrideClipName();
+  }
+
   public resetPose(): void {
     this.setAwakened(false);
     this.anim.reset();
@@ -263,19 +321,20 @@ export class CharacterController {
     this.group.rotation.y = -facingRad;
     this.anim.update(dtSec, facingRad, moveX, moveZ);
 
-    if (this.awakenedSmokePoints.visible) {
-      const p = this.awakenedSmokePoints.geometry.attributes.position as THREE.BufferAttribute | undefined;
+    if (this.awakenedAuraGroup.visible) {
+      this.auraGroundDisc.scale.setScalar(0.95 + Math.sin(elapsedSec * 3.8) * 0.08);
+
+      const p = this.auraMotes.geometry.attributes.position as THREE.BufferAttribute | undefined;
       if (p) {
         for (let i = 0; i < p.count; i++) {
-          let y = p.getY(i) + dtSec * (0.8 + (i % 5) * 0.22);
-          const a = elapsedSec * 1.9 + i * 0.7;
-          const r = 0.35 + (i % 4) * 0.12;
-          if (y > 2.15) y = 0.3;
+          let y = p.getY(i) + dtSec * (0.75 + (i % 5) * 0.2);
+          const a = elapsedSec * (1.4 + (i % 3) * 0.35) + i * 0.75;
+          const r = 0.45 + (i % 4) * 0.11;
+          if (y > 2.2) y = 0.12;
           p.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r);
         }
         p.needsUpdate = true;
       }
-      this.awakenedFragments.rotation.y += dtSec * 1.1;
     }
   }
 
@@ -301,28 +360,34 @@ export class CharacterController {
     return mesh;
   }
 
-  private createAwakenedSmoke(): THREE.Points {
-    const positions = new Float32Array(48 * 3);
-    for (let i = 0; i < 48; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 0.85;
-      positions[i * 3 + 1] = 0.3 + Math.random() * 1.7;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 0.85;
+  private createSoftGlowTexture(): THREE.CanvasTexture {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  private createAwakenedMotes(mat: THREE.PointsMaterial): THREE.Points {
+    const count = 40;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const r = 0.45 + (i % 4) * 0.11;
+      positions[i * 3] = Math.cos(a) * r;
+      positions[i * 3 + 1] = 0.12 + ((i * 0.37) % 2.0);
+      positions[i * 3 + 2] = Math.sin(a) * r;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x090c12, size: 0.34, transparent: true, opacity: 0.8, depthWrite: false }));
-  }
-
-  private createAwakenedFragments(): THREE.Group {
-    const grp = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ color: 0x10141f });
-    const geo = new THREE.TetrahedronGeometry(0.06, 0);
-    for (let i = 0; i < 10; i++) {
-      const m = new THREE.Mesh(geo, mat);
-      const a = (i / 10) * Math.PI * 2;
-      m.position.set(Math.cos(a) * 0.7, 0.85 + (i % 3) * 0.32, Math.sin(a) * 0.7);
-      grp.add(m);
-    }
-    return grp;
+    return new THREE.Points(geo, mat);
   }
 }

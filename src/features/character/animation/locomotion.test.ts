@@ -23,6 +23,26 @@ describe('PART B Step 1 — Locomotion', () => {
     expect(vals[6]).toBeCloseTo(0);
     expect(vals[7]).toBeCloseTo(0.94);
     expect(vals[8]).toBeCloseTo(0);
+
+    // With explicit origin anchors (0, 0), even clips starting with an offset (like parry_3) stay centered
+    const offsetTrack = new THREE.VectorKeyframeTrack(
+      'mixamorigHips.position',
+      [0, 0.5],
+      [-0.02, 0.83, 1.51, 0.18, 0.94, 2.54],
+    );
+    const anchored = stripHorizontalHipTranslation(
+      new THREE.AnimationClip('parry_3', 0.5, [offsetTrack]),
+      undefined,
+      0,
+      0,
+    );
+    const aVals = anchored.tracks[0]!.values;
+    expect(aVals[0]).toBe(0);
+    expect(aVals[1]).toBeCloseTo(0.83);
+    expect(aVals[2]).toBe(0);
+    expect(aVals[3]).toBe(0);
+    expect(aVals[4]).toBeCloseTo(0.94);
+    expect(aVals[5]).toBe(0);
   });
 
   it('blends 4-way directional weights cleanly and computes anti-foot-slide timeScale', () => {

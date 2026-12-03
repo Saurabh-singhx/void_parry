@@ -50,6 +50,11 @@ window.addEventListener('DOMContentLoaded', () => {
     app.startRun(practiceMode);
   };
 
+  const params = new URLSearchParams(window.location.search);
+  const labParam = params.get('lab');
+  const isLabMode = labParam === '1' || labParam === 'true';
+  const labHideUi = params.get('hideUi') === '1';
+
   // Show Title immediately for instant LCP, then lazily load Three.js + GLBs past first paint.
   menus.init(platform, selectedMap, {
     onStartGame: () => {
@@ -77,6 +82,12 @@ window.addEventListener('DOMContentLoaded', () => {
       void ensureApp();
     },
   });
+
+  if (isLabMode) {
+    menus.setScreen('loading', false);
+    void ensureApp().then((app) => app.enterLab(labHideUi));
+    return;
+  }
 
   requestAnimationFrame(() => {
     window.setTimeout(() => {

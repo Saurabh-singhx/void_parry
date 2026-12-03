@@ -12,6 +12,7 @@ export const LH_PALM_LOCAL = new THREE.Vector3(-0.123, 0.075, -0.015);
  * in mixamorigRightHand local space (thumb-side up).
  */
 export const BAT_AXIS_LOCAL = new THREE.Vector3(0.84, 0.09, -0.53).normalize();
+export const BAT_AXIS_LOCAL_LEFT = new THREE.Vector3(-0.84, 0.09, -0.53).normalize();
 
 const UP = new THREE.Vector3(0, 1, 0);
 const TWO_HAND_MAX_DIST_M = 0.28;
@@ -36,40 +37,52 @@ export function updateBatGrip(
   rightHandBone: THREE.Bone,
   leftHandBone: THREE.Bone | null,
   batAnchor: THREE.Group,
+  leftHanded = false,
 ): void {
-  rightHandBone.updateWorldMatrix(true, false);
-  rightHandBone.getWorldQuaternion(tmpRhWorldQuat);
+  const useLeft = leftHanded && leftHandBone !== null;
+  const primaryHand = useLeft ? leftHandBone : rightHandBone;
+  const secondaryHand = useLeft ? rightHandBone : leftHandBone;
+  const primaryPalm = useLeft ? LH_PALM_LOCAL : RH_PALM_LOCAL;
+  const secondaryPalm = useLeft ? RH_PALM_LOCAL : LH_PALM_LOCAL;
+  const natAxisLocal = useLeft ? BAT_AXIS_LOCAL_LEFT : BAT_AXIS_LOCAL;
+
+  if (batAnchor.parent !== primaryHand) {
+    primaryHand.add(batAnchor);
+  }
+
+  primaryHand.updateWorldMatrix(true, false);
+  primaryHand.getWorldQuaternion(tmpRhWorldQuat);
   tmpRhInvQuat.copy(tmpRhWorldQuat).invert();
 
-  tmpFinalLocal.copy(BAT_AXIS_LOCAL);
+  tmpFinalLocal.copy(natAxisLocal);
   let gripShiftAlongBat = 0;
 
-  if (leftHandBone) {
-    leftHandBone.updateWorldMatrix(true, false);
-    tmpRhPalmW.copy(RH_PALM_LOCAL).applyMatrix4(rightHandBone.matrixWorld);
-    tmpLhPalmW.copy(LH_PALM_LOCAL).applyMatrix4(leftHandBone.matrixWorld);
+  if (secondaryHand) {
+    secondaryHand.updateWorldMatrix(true, false);
+    tmpRhPalmW.copy(primaryPalm).applyMatrix4(primaryHand.matrixWorld);
+    tmpLhPalmW.copy(secondaryPalm).applyMatrix4(secondaryHand.matrixWorld);
 
     const palmDist = tmpRhPalmW.distanceTo(tmpLhPalmW);
     if (palmDist > 0.02 && palmDist < TWO_HAND_MAX_DIST_M) {
       tmpDirW.subVectors(tmpRhPalmW, tmpLhPalmW).divideScalar(palmDist);
-      tmpNatDirW.copy(BAT_AXIS_LOCAL).applyQuaternion(tmpRhWorldQuat);
+      tmpNatDirW.copy(natAxisLocal).applyQuaternion(tmpRhWorldQuat);
 
-      let rightHandIsUpper = true;
+      let primaryHandIsUpper = true;
       if (tmpDirW.dot(tmpNatDirW) < 0) {
         tmpDirW.negate();
-        rightHandIsUpper = false;
+        primaryHandIsUpper = false;
       }
 
       tmpTwoHandLocal.copy(tmpDirW).applyQuaternion(tmpRhInvQuat).normalize();
       const rawBlend = (TWO_HAND_MAX_DIST_M - palmDist) / (TWO_HAND_MAX_DIST_M - TWO_HAND_FULL_DIST_M);
       const blend = Math.max(0, Math.min(1, rawBlend));
 
-      tmpFinalLocal.copy(BAT_AXIS_LOCAL).lerp(tmpTwoHandLocal, blend).normalize();
+      tmpFinalLocal.copy(natAxisLocal).lerp(tmpTwoHandLocal, blend).normalize();
       // Shift slightly so the bat knob (-0.136m) sits right below the lower hand
-      gripShiftAlongBat = (rightHandIsUpper ? -0.015 : 0.03) * blend;
+      gripShiftAlongBat = (primaryHandIsUpper ? -0.015 : 0.03) * blend;
     }
   }
 
-  batAnchor.position.copy(RH_PALM_LOCAL).addScaledVector(tmpFinalLocal, gripShiftAlongBat);
+  batAnchor.position.copy(primaryPalm).addScaledVector(tmpFinalLocal, gripShiftAlongBat);
   batAnchor.quaternion.setFromUnitVectors(UP, tmpFinalLocal);
 }

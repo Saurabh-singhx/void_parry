@@ -18,6 +18,8 @@ export interface LocomotionWeights {
 export function stripHorizontalHipTranslation(
   clip: THREE.AnimationClip,
   hipBoneNames: readonly string[] = CHARACTER_CONFIG.bones.hips,
+  anchorX?: number,
+  anchorZ?: number,
 ): THREE.AnimationClip {
   const lowerSet = new Set(hipBoneNames.map((n) => n.toLowerCase()));
   const tracks = clip.tracks.map((track) => {
@@ -29,8 +31,8 @@ export function stripHorizontalHipTranslation(
     const cloned = track.clone();
     const values = cloned.values;
     if (values.length >= 3) {
-      const restX = values[0] ?? 0;
-      const restZ = values[2] ?? 0;
+      const restX = anchorX ?? values[0] ?? 0;
+      const restZ = anchorZ ?? values[2] ?? 0;
       for (let i = 0; i < values.length; i += 3) {
         values[i] = restX;
         values[i + 2] = restZ;
@@ -124,6 +126,30 @@ export class LocomotionBlender {
 
   public getWeights(): Readonly<LocomotionWeights> {
     return this.currentWeights;
+  }
+
+  public reset(): void {
+    this.currentWeights.idle = 1;
+    this.currentWeights.walk_f = 0;
+    this.currentWeights.walk_b = 0;
+    this.currentWeights.walk_l = 0;
+    this.currentWeights.walk_r = 0;
+    this.currentWeights.timeScale = 1;
+    this.cyclePhase = 0;
+    if (this.actions.idle) {
+      this.actions.idle.reset();
+      this.actions.idle.setEffectiveWeight(1);
+      this.actions.idle.setEffectiveTimeScale(1);
+      this.actions.idle.play();
+    }
+    for (const k of ['walk_f', 'walk_b', 'walk_l', 'walk_r'] as const) {
+      const act = this.actions[k];
+      if (!act) continue;
+      act.reset();
+      act.setEffectiveWeight(0);
+      act.setEffectiveTimeScale(1);
+      act.play();
+    }
   }
 
   public update(dtSec: number, velX: number, velZ: number, facingRad: number, layerGain = 1): void {

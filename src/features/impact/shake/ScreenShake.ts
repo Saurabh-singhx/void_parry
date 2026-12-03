@@ -2,6 +2,10 @@ export class ScreenShake {
   public enabled = true;
   private intensity = 0;
 
+  public reset(): void {
+    this.intensity = 0;
+  }
+
   public add(amount: number): void {
     if (!this.enabled) return;
     this.intensity = Math.min(0.65, Math.max(this.intensity, amount));

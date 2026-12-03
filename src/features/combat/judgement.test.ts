@@ -21,6 +21,14 @@ const TEST_SPECS: Record<ObjectKind, ObjectCombatSpec> = {
   barrel: { kind: 'barrel', label: 'BARREL', isHeavyImpact: true, blockDamage: 10, missDamage: 30, scoreMultiplier: 2.2, travelTimeFactor: 1.22, weight: 0.2, curveArcHeight: 0.65 },
   sign: { kind: 'sign', label: 'SIGN', isHeavyImpact: false, blockDamage: 6, missDamage: 20, scoreMultiplier: 1.6, travelTimeFactor: 0.86, weight: 0.28, curveArcHeight: 1.35 },
   hydrant: { kind: 'hydrant', label: 'HYDRANT', isHeavyImpact: true, blockDamage: 8, missDamage: 25, scoreMultiplier: 1.8, travelTimeFactor: 1.12, weight: 0.24, curveArcHeight: 0.75 },
+  sawblade: { kind: 'sawblade', label: 'SAWBLADE', isHeavyImpact: false, blockDamage: 7, missDamage: 22, scoreMultiplier: 1.9, travelTimeFactor: 0.8, weight: 0.28, curveArcHeight: 0.9 },
+  vending: { kind: 'vending', label: 'VENDING', isHeavyImpact: true, blockDamage: 11, missDamage: 32, scoreMultiplier: 2.4, travelTimeFactor: 1.26, weight: 0.22, curveArcHeight: 0.52 },
+  cryospike: { kind: 'cryospike', label: 'CRYO LANCE', isHeavyImpact: false, blockDamage: 6, missDamage: 22, scoreMultiplier: 1.85, travelTimeFactor: 0.78, weight: 0.28, curveArcHeight: 1.1 },
+  drone: { kind: 'drone', label: 'DRONE', isHeavyImpact: false, blockDamage: 7, missDamage: 24, scoreMultiplier: 2.3, travelTimeFactor: 0.84, weight: 0.24, curveArcHeight: 1.35 },
+  anvil: { kind: 'anvil', label: 'ANVIL', isHeavyImpact: true, blockDamage: 12, missDamage: 34, scoreMultiplier: 2.6, travelTimeFactor: 1.2, weight: 0.2, curveArcHeight: 0.6 },
+  turbine: { kind: 'turbine', label: 'TURBINE', isHeavyImpact: true, blockDamage: 10, missDamage: 30, scoreMultiplier: 2.5, travelTimeFactor: 1.05, weight: 0.22, curveArcHeight: 0.75 },
+  satellite: { kind: 'satellite', label: 'SATELLITE', isHeavyImpact: true, blockDamage: 10, missDamage: 32, scoreMultiplier: 3.4, travelTimeFactor: 0.92, weight: 0.18, curveArcHeight: 1.9 },
+  prism: { kind: 'prism', label: 'VOID PRISM', isHeavyImpact: true, blockDamage: 10, missDamage: 35, scoreMultiplier: 6.0, travelTimeFactor: 0.88, weight: 0.14, curveArcHeight: 1.4 },
 };
 
 function createStubProvider(): ProjectileProvider {

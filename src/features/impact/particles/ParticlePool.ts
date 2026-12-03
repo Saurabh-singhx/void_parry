@@ -56,6 +56,21 @@ export class ParticlePool {
     this.group.add(this.mesh);
   }
 
+  public clear(): void {
+    let dirty = false;
+    for (let i = 0; i < this.particles.length; i++) {
+      const pt = this.particles[i]!;
+      if (!pt.active) continue;
+      pt.active = false;
+      this.dummy.position.set(0, -100, 0);
+      this.dummy.scale.setScalar(0);
+      this.dummy.updateMatrix();
+      this.mesh.setMatrixAt(i, this.dummy.matrix);
+      dirty = true;
+    }
+    if (dirty) this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
   public spawnBurst(pos: Vec3Like, colorHex: number, count: number, speed: number, scale = 1): void {
     let spawned = 0;
     for (let i = 0; i < this.particles.length && spawned < count; i++) {

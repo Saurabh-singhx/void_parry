@@ -9,7 +9,15 @@ export type ObjectKind =
   | 'tire'
   | 'barrel'
   | 'sign'
-  | 'hydrant';
+  | 'hydrant'
+  | 'sawblade'
+  | 'vending'
+  | 'cryospike'
+  | 'drone'
+  | 'anvil'
+  | 'turbine'
+  | 'satellite'
+  | 'prism';
 export type QualityTier = 'low' | 'medium' | 'high';
 export type QualitySetting = 'auto' | QualityTier;
 export type JudgementOutcome = 'parry' | 'block' | 'whiff' | 'miss';
@@ -50,6 +58,11 @@ export interface UserSettings {
   enableShake: boolean;
   enableVibration: boolean;
   showDebug: boolean;
+}
+
+export interface ProjectileProgressContext {
+  score: number;
+  streak: number;
 }
 
 export interface ObjectCombatSpec {

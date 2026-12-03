@@ -9,7 +9,11 @@ export interface SwingDefinition {
   activeEndFraction: number;
   /** Target real-time follow-through duration (ms) so the swing finishes cleanly before the next object */
   followDurationMs: number;
+  /** Optional cap on windup playback speed so long clips don't rush into contact */
+  maxWindupTimeScale?: number;
   twoHanded: boolean;
+  /** True when the swing is mirrored and wielded primarily by LeftHand */
+  leftHanded?: boolean;
 }
 
 export const SWING_REGISTRY: Record<SwingType, SwingDefinition> = {
@@ -24,10 +28,11 @@ export const SWING_REGISTRY: Record<SwingType, SwingDefinition> = {
   parry_2: {
     id: 'parry_2',
     clipName: 'parry_2',
-    contactFraction: 0.54,
-    activeEndFraction: 0.92,
-    followDurationMs: 410,
+    contactFraction: 0.48,
+    activeEndFraction: 0.90,
+    followDurationMs: 360,
     twoHanded: true,
+    leftHanded: true,
   },
   parry_3: {
     id: 'parry_3',

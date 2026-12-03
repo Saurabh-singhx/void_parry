@@ -43,6 +43,10 @@ export class WorldController {
     this.buildMap(this.currentMap);
   }
 
+  public resetEffects(): void {
+    this.awakenedFactor = 0;
+  }
+
   private emptyState(): MapRuntimeState {
     return { starPoints: null, weatherPoints: null, weatherSpeedY: -12, weatherDriftX: 0, nebulaMeshes: [], auroraMeshes: [], wreckEmbers: null, debrisMesh: null, debrisData: [] };
   }

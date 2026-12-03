@@ -6,6 +6,7 @@ import type {
   ObjectCombatSpec,
   ObjectKind,
   PlatformMode,
+  ProjectileProgressContext,
   ProjectileSnapshot,
   RunSummary,
   SwingType,
@@ -61,7 +62,12 @@ export type CombatEvent =
 
 export interface ProjectileProvider {
   reset(practiceMode: boolean, mapId: MapId): void;
-  update(gameTimeMs: number, playerPos: Vec3Like, rng?: () => number): ProjectileSnapshot | null;
+  update(
+    gameTimeMs: number,
+    playerPos: Vec3Like,
+    rng?: () => number,
+    progress?: ProjectileProgressContext,
+  ): ProjectileSnapshot | null;
   evaluatePosition(proj: ProjectileSnapshot, gameTimeMs: number, playerPos: Vec3Like, out: Vec3Like): void;
   getObjectSpec(kind: ObjectKind): ObjectCombatSpec;
 }
@@ -89,6 +95,7 @@ export class CombatState {
   public gameOver = false;
   public practiceMode = false;
   public practiceParries = 0;
+  public persistStats = true;
 
   public readonly projectiles: ProjectileSnapshot[] = [];
   public lastPressDebug: DebugPressRecord | null = null;
@@ -138,6 +145,24 @@ export class CombatState {
     this.lastPressDebug = null;
     this.parryComboStep = 0;
     this.provider.reset(practiceMode, mapId);
+  }
+
+  public configureLabState(opts: {
+    health?: number;
+    streak?: number;
+    parryComboStep?: number;
+    awakenedCharge?: number;
+    isAwakened?: boolean;
+    awakenedRemainingMs?: number;
+    facingRad?: number;
+  }): void {
+    if (opts.health !== undefined) this.health = opts.health;
+    if (opts.streak !== undefined) this.streak = opts.streak;
+    if (opts.parryComboStep !== undefined) this.parryComboStep = opts.parryComboStep;
+    if (opts.awakenedCharge !== undefined) this.awakenedCharge = opts.awakenedCharge;
+    if (opts.isAwakened !== undefined) this.isAwakened = opts.isAwakened;
+    if (opts.awakenedRemainingMs !== undefined) this.awakenedRemainingMs = opts.awakenedRemainingMs;
+    if (opts.facingRad !== undefined) this.playerFacingRad = opts.facingRad;
   }
 
   public updateMovement(moveX: number, moveZ: number, dtSec: number): void {
@@ -299,7 +324,10 @@ export class CombatState {
       this.dissolveRemainingMs = Math.max(0, this.dissolveRemainingMs - dtSec * 1000);
     }
 
-    const spawned = this.provider.update(gameTimeMs, this.playerPos, rng);
+    const spawned = this.provider.update(gameTimeMs, this.playerPos, rng, {
+      score: this.score,
+      streak: this.streak,
+    });
     if (spawned) {
       this.provider.evaluatePosition(spawned, gameTimeMs, this.playerPos, spawned.pos);
       this.projectiles.push(spawned);
@@ -539,7 +567,7 @@ export class CombatState {
   }
 
   private savePersistence(): void {
-    if (this.practiceMode) return;
+    if (this.practiceMode || !this.persistStats) return;
     if (this.score > this.allTimeBestScore) this.allTimeBestScore = this.score;
     if (this.bestStreak > this.allTimeBestStreak) this.allTimeBestStreak = this.bestStreak;
     this.storage.setNumber(COMBAT_CONFIG.scoring.storageKeyBestScore, this.allTimeBestScore);

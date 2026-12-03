@@ -1,4 +1,4 @@
-import type { MapId, ObjectKind, ProjectileSnapshot, Vec3Like } from '@shared/types.ts';
+import type { MapId, ObjectKind, ProjectileProgressContext, ProjectileSnapshot, Vec3Like } from '@shared/types.ts';
 import { PROJECTILES_CONFIG } from './config.ts';
 import { getProjectileDef } from './registry.ts';
 
@@ -10,6 +10,22 @@ export function sampleDifficulty(elapsedSec: number): { travelTimeSec: number; s
     spawnGapSec: d.startSpawnGapSec + (d.endSpawnGapSec - d.startSpawnGapSec) * progress,
     progress,
   };
+}
+
+export function isProjectileUnlocked(kind: ObjectKind, elapsedSec: number, score: number): boolean {
+  const rule = (PROJECTILES_CONFIG.unlockRules as Partial<Record<ObjectKind, { minTimeSec: number; minScore: number }>>)[kind];
+  if (!rule) return true;
+  return elapsedSec >= rule.minTimeSec || score >= rule.minScore;
+}
+
+export function getEffectiveSpawnWeight(kind: ObjectKind, elapsedSec: number, score: number): number {
+  const baseWeight = getProjectileDef(kind).weight;
+  const isTiered = kind in PROJECTILES_CONFIG.unlockRules;
+  const progress = Math.max(0, Math.min(1, Math.max(elapsedSec / 180, score / 10_000)));
+  if (isTiered) {
+    return baseWeight * (1 + progress * 0.6);
+  }
+  return baseWeight * (1 - progress * 0.35);
 }
 
 export class ProjectileSpawner {
@@ -33,10 +49,17 @@ export class ProjectileSpawner {
     return getProjectileDef(kind);
   }
 
-  public update(gameTimeMs: number, playerPos: Vec3Like, rng: () => number = Math.random): ProjectileSnapshot | null {
+  public update(
+    gameTimeMs: number,
+    playerPos: Vec3Like,
+    rng: () => number = Math.random,
+    progress?: ProjectileProgressContext,
+  ): ProjectileSnapshot | null {
     if (gameTimeMs < this.nextSpawnTimeMs) return null;
 
-    const diff = sampleDifficulty(gameTimeMs / 1000);
+    const elapsedSec = gameTimeMs / 1000;
+    const score = progress?.score ?? 0;
+    const diff = sampleDifficulty(elapsedSec);
     let kind: ObjectKind;
     let travelTimeMs: number;
     let spawnAngleRad: number;
@@ -51,7 +74,7 @@ export class ProjectileSpawner {
       targetHeightM = 1.25;
       this.practiceIndex += 1;
     } else {
-      kind = this.pickKind(rng);
+      kind = this.pickKind(rng, elapsedSec, score);
       const spec = getProjectileDef(kind);
       travelTimeMs = Math.round(diff.travelTimeSec * spec.travelTimeFactor * 1000);
       const halfArc = ((PROJECTILES_CONFIG.spawnFrontArcDeg * 0.5) * Math.PI) / 180;
@@ -140,16 +163,19 @@ export class ProjectileSpawner {
     }
   }
 
-  private pickKind(rng: () => number): ObjectKind {
+  private pickKind(rng: () => number, elapsedSec: number, score: number): ObjectKind {
     if (rng() < PROJECTILES_CONFIG.difficulty.coreSpawnChance) return 'core';
     const pool = PROJECTILES_CONFIG.mapPools[this.mapId];
+    const unlocked = pool.filter((k) => isProjectileUnlocked(k, elapsedSec, score));
+    const candidates = unlocked.length > 0 ? unlocked : pool;
+
     let total = 0;
-    for (const k of pool) total += getProjectileDef(k).weight;
+    for (const k of candidates) total += getEffectiveSpawnWeight(k, elapsedSec, score);
     let r = rng() * total;
-    for (const k of pool) {
-      r -= getProjectileDef(k).weight;
+    for (const k of candidates) {
+      r -= getEffectiveSpawnWeight(k, elapsedSec, score);
       if (r <= 0) return k;
     }
-    return pool[0] ?? 'asteroid';
+    return candidates[0] ?? 'asteroid';
   }
 }

@@ -40,6 +40,15 @@ export class ImpactController {
     this.particles.resize(quality.particlePoolSize);
   }
 
+  public clear(): void {
+    this.particles.clear();
+    this.frames.clear();
+    this.shake.reset();
+    this.trail.clear();
+    this.shockwaveTimer = 0;
+    this.shockwaveMesh.visible = false;
+  }
+
   public triggerContact(params: {
     outcome: 'parry' | 'block';
     objectKind: ObjectKind;

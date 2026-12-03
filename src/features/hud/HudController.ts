@@ -60,6 +60,20 @@ export class HudController {
     this.el('practice-complete-banner').classList.add('hidden');
   }
 
+  public clearPopups(): void {
+    if (this.popupTimer !== null) {
+      window.clearTimeout(this.popupTimer);
+      this.popupTimer = null;
+    }
+    if (this.bannerTimer !== null) {
+      window.clearTimeout(this.bannerTimer);
+      this.bannerTimer = null;
+    }
+    this.el('judgement-popup').classList.remove('show');
+    this.el('streak-banner').classList.remove('show');
+    this.hidePracticeComplete();
+  }
+
   public update(snap: HudSnapshot, showDebug: boolean, fps: number, drawCalls: number, qualityTier: string): void {
     const hpPct = Math.max(0, Math.min(100, (snap.health / snap.maxHealth) * 100));
     this.el('hud-hp-value').textContent = `${Math.ceil(snap.health)}`;

@@ -21,7 +21,7 @@ function makeBinding() {
     ['walk_l', 1.08],
     ['walk_r', 1.15],
     ['parry_1', 1.667],
-    ['parry_2', 2.433],
+    ['parry_2', 1.667],
     ['parry_3', 1.717],
     ['hit_impact', 0.7],
     ['awaken', 2.367],
@@ -38,6 +38,14 @@ function makeBinding() {
     actions.set(name, mixer.clipAction(clip));
   }
 
+  const leftHand = new THREE.Bone();
+  leftHand.name = 'mixamorigLeftHand';
+  const rightHand = new THREE.Bone();
+  rightHand.name = 'mixamorigRightHand';
+  const batAnchor = new THREE.Group();
+  rightHand.add(batAnchor);
+  hips.add(leftHand, rightHand);
+
   return {
     root,
     mixer,
@@ -46,9 +54,9 @@ function makeBinding() {
     spineBone: null,
     leftArmBone: null,
     leftForeArmBone: null,
-    leftHandBone: null,
-    rightHandBone: new THREE.Bone(),
-    batAnchor: new THREE.Group(),
+    leftHandBone: leftHand,
+    rightHandBone: rightHand,
+    batAnchor,
   };
 }
 
@@ -71,9 +79,10 @@ describe('AnimationController parry_1 / parry_2 / parry_3 playback', () => {
     ctrl.update(0.37, 0, 0, 0);
     expect(ctrl.getState()).toBe('idle');
 
-    // 2nd parry -> parry_2 (even while parry_1 is mid-fadeout, parry_1 must be stopped immediately!)
+    // 2nd parry -> mirrored parry_2 (even while parry_1 is mid-fadeout, parry_1 must be stopped immediately!)
     ctrl.startSwing('parry_2', 50, false);
     expect(ctrl.getActiveOverrideClipName()).toBe('parry_2');
+    expect(binding.batAnchor.parent).toBe(binding.leftHandBone);
     expect(binding.actions.get('parry_2')!.getEffectiveWeight()).toBe(1);
     expect(binding.actions.get('parry_1')!.getEffectiveWeight()).toBe(0);
     expect(binding.actions.get('parry_1')!.isRunning()).toBe(false);
@@ -81,8 +90,10 @@ describe('AnimationController parry_1 / parry_2 / parry_3 playback', () => {
     ctrl.update(0.05, 0, 0, 0);
     ctrl.triggerReaction('parry_follow');
     expect(ctrl.getActiveOverrideClipName()).toBe('parry_2');
-    ctrl.update(0.42, 0, 0, 0);
+    expect(binding.batAnchor.parent).toBe(binding.leftHandBone);
+    ctrl.update(0.37, 0, 0, 0);
     expect(ctrl.getState()).toBe('idle');
+    expect(binding.batAnchor.parent).toBe(binding.rightHandBone);
 
     // 3rd parry -> parry_3
     ctrl.startSwing('parry_3', 50, false);

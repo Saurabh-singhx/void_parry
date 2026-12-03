@@ -21,8 +21,17 @@ import { ProjectileSpawner, ProjectileViewPool } from '@features/projectiles';
 import { detectPlatformMode, resolveQualityProfile } from '@features/quality';
 import { SettingsController } from '@features/settings';
 import { WORLD_CONFIG, WorldController } from '@features/world';
-import type { MapId, QualityProfile, UserSettings } from '@shared/types.ts';
+import type { MapId, QualityProfile, QualityTier, UserSettings } from '@shared/types.ts';
 import { mountDebugPanel } from '../debug/DebugPanel.ts';
+import type { LabBridgeApi, VoidParryLab } from '../debug/VoidParryLab.ts';
+
+declare global {
+  interface Window {
+    __VOID_PARRY__?: {
+      lab?: LabBridgeApi;
+    };
+  }
+}
 
 export class GameApp {
   private readonly platform = detectPlatformMode();
@@ -55,6 +64,11 @@ export class GameApp {
   private smoothedFps = 60;
   private debugView: DebugCameraView = 'game';
   private readonly isDebugUrl = new URLSearchParams(window.location.search).has('debug');
+  private readonly isLabUrl = (() => {
+    const v = new URLSearchParams(window.location.search).get('lab');
+    return v === '1' || v === 'true';
+  })();
+  private lab: VoidParryLab | null = null;
 
   constructor() {
     this.canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -97,7 +111,9 @@ export class GameApp {
     if (sharedMenus) {
       this.menus = sharedMenus;
     }
-    void this.backendSync.ensureSession();
+    if (!this.isLabUrl) {
+      void this.backendSync.ensureSession();
+    }
     this.menus.init(this.platform, this.settings.settings.mapId, {
       onStartGame: () => this.startRun(false),
       onStartPractice: () => this.startRun(true),
@@ -168,11 +184,79 @@ export class GameApp {
     }
 
     this.menus.updateTitleBest(this.combat.getBestScore(), this.combat.getAllTimeBestStreak());
-    if (this.menus.getScreen() === 'loading') {
+    if (this.menus.getScreen() === 'loading' && !this.isLabUrl) {
       this.menus.setScreen('title', false);
     }
     this.clock.reset(performance.now());
     this.loop.start();
+  }
+
+  public async enterLab(hideUi = false): Promise<void> {
+    if (this.lab) return;
+    const { VoidParryLab: LabCtor } = await import('../debug/VoidParryLab.ts');
+    if (this.lab) return;
+
+    this.cancelCountdown();
+    this.input.setGameplayActive(false);
+    this.audio.stopMusic();
+    this.audio.setVibrationEnabled(false);
+    this.clock.setPaused(true, performance.now());
+
+    for (const id of [
+      'screen-loading',
+      'screen-title',
+      'screen-howto',
+      'screen-pause',
+      'screen-results',
+      'mobile-controls',
+    ]) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    const applyMap = (mapId: MapId) => {
+      const theme = WORLD_CONFIG.maps[mapId] ?? WORLD_CONFIG.maps.void;
+      this.renderer.setClearColor(theme.clearColor, 1);
+      this.scene.fog = new THREE.FogExp2(theme.fogColor, theme.fogDensity);
+      this.world.setMap(theme.id);
+      this.character.setMapTheme(theme.id);
+    };
+    applyMap(this.settings.settings.mapId);
+
+    const applyQuality = (tier: QualityTier) => {
+      const nextQ = resolveQualityProfile(tier, this.platform);
+      this.quality = nextQ;
+      this.world.applyQuality(this.quality);
+      this.impact.applyQuality(this.quality);
+      this.handleResize();
+    };
+
+    this.lab = new LabCtor(
+      {
+        renderer: this.renderer,
+        scene: this.scene,
+        cameraCtrl: this.cameraCtrl,
+        world: this.world,
+        character: this.character,
+        projectileViews: this.projectileViews,
+        impact: this.impact,
+        hud: this.hud,
+        audio: this.audio,
+        initialMapId: this.settings.settings.mapId,
+        initialPlatform: this.platform,
+        initialQuality: this.quality.tier,
+        onApplyMap: applyMap,
+        onApplyQuality: applyQuality,
+        onExitLab: () => {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('lab');
+          url.searchParams.delete('hideUi');
+          window.location.href = url.toString();
+        },
+      },
+      hideUi,
+    );
+
+    window.__VOID_PARRY__ = { lab: this.lab.getBridgeApi() };
   }
 
   private handleResize(): void {
@@ -211,6 +295,7 @@ export class GameApp {
     this.renderer.setClearColor(mapTheme.clearColor, 1);
     this.scene.fog = new THREE.FogExp2(mapTheme.fogColor, mapTheme.fogDensity);
     this.world.setMap(mapTheme.id);
+    this.character.setMapTheme(mapTheme.id);
 
     const nextQ = resolveQualityProfile(s.quality, this.platform);
     if (nextQ.tier !== this.quality.tier || nextQ.dprCap !== this.quality.dprCap) {
@@ -378,6 +463,11 @@ export class GameApp {
   }
 
   private onFrame(nowRealMs: number): void {
+    if (this.lab) {
+      this.lab.tick(nowRealMs);
+      return;
+    }
+
     const isPlaying = this.menus.getScreen() === 'playing' && !this.clock.isPaused() && !this.combat.gameOver;
     let realDtSec = 1 / 60;
 

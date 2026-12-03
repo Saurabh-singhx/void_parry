@@ -41,6 +41,7 @@ export class AnimationController {
   private overrideAction: THREE.AnimationAction | null = null;
   private fadingOutAction: THREE.AnimationAction | null = null;
   private activeSwingSpec: SwingPlaybackSpec | null = null;
+  private activeSwingLeftHanded = false;
   private activeFollowDurationMs = REACTION_SPECS.parry_follow.durationMs;
   private animState: CharacterAnimState = 'idle';
   private stateElapsedMs = 0;
@@ -52,6 +53,7 @@ export class AnimationController {
     this.overrideAction = null;
     this.fadingOutAction = null;
     this.activeSwingSpec = null;
+    this.activeSwingLeftHanded = false;
     this.animState = 'idle';
     this.stateElapsedMs = 0;
     this.locomotionLayerGain = 1;
@@ -91,6 +93,7 @@ export class AnimationController {
     const duration = clipAction ? clipAction.getClip().duration : 1.67;
     const spec = computeSwingPlayback(swingType, windupMs, duration, isWhiff);
     this.activeSwingSpec = spec;
+    this.activeSwingLeftHanded = spec.leftHanded;
     this.activeFollowDurationMs = spec.followDurationMs;
 
     const played = this.playOverride(spec.clipName, spec.startTimeSec, spec.timeScale);
@@ -123,16 +126,17 @@ export class AnimationController {
           : (swingSpec?.followDurationMs ?? REACTION_SPECS.parry_follow.durationMs);
       this.activeFollowDurationMs = targetMs;
 
-      if (this.overrideAction.time < contactTime) {
-        this.overrideAction.time = contactTime;
+      if (this.overrideAction.time < contactTime - 0.04) {
+        this.overrideAction.time = contactTime - 0.04;
       }
       const remainingSec = Math.max(0.12, activeEnd - this.overrideAction.time);
       const targetSec = targetMs / 1000;
-      this.overrideAction.timeScale = Math.max(1.3, Math.min(3.8, remainingSec / targetSec));
+      this.overrideAction.timeScale = Math.max(0.85, Math.min(3.8, remainingSec / targetSec));
       return;
     }
 
     this.activeSwingSpec = null;
+    this.activeSwingLeftHanded = false;
     const clipAction = this.binding?.actions.get(spec.clipName.toLowerCase());
     const duration = clipAction ? clipAction.getClip().duration : 1.0;
     const targetSec = spec.durationMs / 1000;
@@ -144,8 +148,17 @@ export class AnimationController {
     this.animState = 'idle';
     this.stateElapsedMs = 0;
     this.activeSwingSpec = null;
+    this.activeSwingLeftHanded = false;
     this.locomotionLayerGain = 1;
+    this.leftHandIkWeight = 0;
     this.stopAllOverrides();
+    this.locomotion.reset();
+    if (this.binding) {
+      this.binding.headBone.rotation.set(0, 0, 0);
+      if (this.binding.spineBone) this.binding.spineBone.rotation.set(0, 0, 0);
+      this.binding.mixer.update(0);
+      updateBatGrip(this.binding.rightHandBone, this.binding.leftHandBone, this.binding.batAnchor, false);
+    }
   }
 
   public update(dtSec: number, facingRad: number, velX: number, velZ: number): void {
@@ -162,6 +175,7 @@ export class AnimationController {
     if (swingFinished) {
       this.animState = 'idle';
       this.activeSwingSpec = null;
+      this.activeSwingLeftHanded = false;
       if (this.overrideAction) {
         const fadeSec = CHARACTER_CONFIG.animation.swingFadeOutSec;
         this.overrideAction.fadeOut(fadeSec);
@@ -186,7 +200,12 @@ export class AnimationController {
 
     this.locomotion.update(dtSec, velX, velZ, facingRad, this.locomotionLayerGain);
     this.binding.mixer.update(dtSec);
-    updateBatGrip(this.binding.rightHandBone, this.binding.leftHandBone, this.binding.batAnchor);
+    updateBatGrip(
+      this.binding.rightHandBone,
+      this.binding.leftHandBone,
+      this.binding.batAnchor,
+      this.activeSwingLeftHanded,
+    );
 
     const targetIk =
       CHARACTER_CONFIG.animation.enableLeftArmIK &&
@@ -255,7 +274,12 @@ export class AnimationController {
     // Immediately evaluate pose on the same frame so there is zero 1-frame delay or bind-pose flash
     this.locomotion.update(0, 0, 0, 0, 0);
     this.binding.mixer.update(0);
-    updateBatGrip(this.binding.rightHandBone, this.binding.leftHandBone, this.binding.batAnchor);
+    updateBatGrip(
+      this.binding.rightHandBone,
+      this.binding.leftHandBone,
+      this.binding.batAnchor,
+      this.activeSwingLeftHanded,
+    );
 
     this.overrideAction = next;
     return next;

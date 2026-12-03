@@ -16,6 +16,14 @@ export class ImpactFrameOverlay {
     this.ctx = canvas.getContext('2d');
   }
 
+  public clear(): void {
+    this.remainingMs = 0;
+    this.flashTimestamps.length = 0;
+    if (this.canvas && this.ctx) {
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+  }
+
   public trigger(
     style: ImpactFrameStyle,
     screenX: number,

@@ -55,6 +55,14 @@ export class ProjectileViewPool {
       mesh.rotation.x += p.spinAxis.x * spin;
       mesh.rotation.y += p.spinAxis.y * spin;
       mesh.rotation.z += p.spinAxis.z * spin;
+      for (const child of mesh.children) {
+        const sx = child.userData.localSpinX as number | undefined;
+        const sy = child.userData.localSpinY as number | undefined;
+        const sz = child.userData.localSpinZ as number | undefined;
+        if (sx) child.rotation.x += sx * dtSec;
+        if (sy) child.rotation.y += sy * dtSec;
+        if (sz) child.rotation.z += sz * dtSec;
+      }
     }
 
     for (const [id, mesh] of this.activeMeshes) {
