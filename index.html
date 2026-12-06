@@ -31,8 +31,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&display=optional"
     />
+    <link rel="preload" as="image" href="/media/void-trailer-poster.webp" fetchpriority="high" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -60,11 +61,11 @@
     <meta name="twitter:image" content="https://voidparry.browsergame.fun/og-image.png" />
     <meta name="twitter:image:alt" content="Void Parry — 3D Timing Parry Action Game" />
 
-    <!-- Structured Data (Schema.org JSON-LD): VideoGame -->
+    <!-- Structured Data (Schema.org JSON-LD): VideoGame & WebApplication -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "VideoGame",
+        "@type": ["VideoGame", "WebApplication"],
         "name": "Void Parry",
         "url": "https://voidparry.browsergame.fun/",
         "image": "https://voidparry.browsergame.fun/og-image.png",
@@ -102,6 +103,42 @@
       }
     </script>
 
+    <!-- Structured Data (Schema.org JSON-LD): VideoObject -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "name": "Void Parry — 3D Timing Parry & Awakened Overdrive Gameplay",
+        "description": "Watch Void Parry gameplay across Deep Void, Neon Rooftop, and Arctic Outpost featuring timed parries, shrinking cyan rings, and the 8-parry Awakened Overdrive.",
+        "thumbnailUrl": "https://voidparry.browsergame.fun/media/void-trailer-poster.webp",
+        "uploadDate": "2026-12-06T00:00:00Z",
+        "duration": "PT8S",
+        "contentUrl": "https://voidparry.browsergame.fun/media/void-trailer.mp4"
+      }
+    </script>
+
+    <!-- Structured Data (Schema.org JSON-LD): BreadcrumbList -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "BrowserGame.fun",
+            "item": "https://browsergame.fun/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Void Parry",
+            "item": "https://voidparry.browsergame.fun/"
+          }
+        ]
+      }
+    </script>
+
     <!-- Structured Data (Schema.org JSON-LD): FAQPage -->
     <script type="application/ld+json">
       {
@@ -121,7 +158,15 @@
             "name": "Is Void Parry free and playable on mobile?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, Void Parry is 100% free in your browser with zero downloads and includes mobile landscape fullscreen support, a floating touch joystick, and a dedicated Smash button."
+              "text": "Yes — Void Parry runs free in modern desktop and mobile browsers with zero downloads, fullscreen landscape support, touch controls, and global arena leaderboards."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Awakened mode trigger?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Land 8 consecutive Parries without blocking, whiffing, or missing to charge the 8-segment ring and ignite Awakened form for 10 seconds."
             }
           }
         ]
@@ -129,10 +174,225 @@
     </script>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
-  <body data-platform="desktop">
-    <canvas id="game-canvas"></canvas>
-    <canvas id="impact-canvas"></canvas>
-    <div id="screen-wipe"></div>
+  <body data-platform="desktop" data-view="site">
+    <!-- Standalone Game Website (shown in data-view="site", hidden in data-view="game" & ?embed=1) -->
+    <div id="site-root" class="site-root">
+      <header class="site-topbar">
+        <div class="site-topbar__inner">
+          <a href="#top" class="site-brand">VOID <span>PARRY</span></a>
+          <nav class="site-nav" aria-label="Page sections">
+            <a href="#arenas">Arenas</a>
+            <a href="#mechanics">Mechanics</a>
+            <a href="#projectiles">Projectiles</a>
+            <a href="#controls-faq">Controls &amp; FAQ</a>
+            <a href="https://browsergame.fun/games/void-parry/" target="_blank" rel="noopener">Leaderboards ↗</a>
+          </nav>
+          <button type="button" class="comic-btn site-topbar__cta" data-open-game>PLAY GAME</button>
+        </div>
+      </header>
+
+      <main id="site-showcase" class="site-showcase" aria-label="Void Parry Hero, Gameplay Video, Arenas, and Guide">
+        <section id="top" class="hero-band" aria-label="Void Parry Introduction">
+          <div class="site-container hero-grid">
+            <div class="hero-copy">
+              <div class="title-kicker">3D TIMING PARRY ACTION</div>
+              <h1 class="hero-title">VOID <span>PARRY</span></h1>
+              <p class="hero-pitch">
+                Stand your ground in a 3D cosmic arena — read the shrinking cyan timing ring, smash incoming meteors and Void Cores on impact, and ignite 2× Awakened Overdrive at an 8-parry streak.
+              </p>
+              <ul class="hero-meta-pills" aria-label="Game highlights">
+                <li>Free in Browser</li>
+                <li>Zero Downloads</li>
+                <li>5 Cosmic Arenas</li>
+                <li>Desktop &amp; Mobile Touch</li>
+              </ul>
+              <div class="hero-actions">
+                <button type="button" id="btn-open-game" class="comic-btn hero-play-btn" data-testid="btn-open-game" data-open-game>
+                  ▶ PLAY VOID PARRY
+                </button>
+                <a class="comic-btn secondary hero-guide-btn" href="#mechanics">
+                  TIMING GUIDE ↓
+                </a>
+              </div>
+              <p class="hero-subnote">
+                Clicking Play opens the full interactive in-game menu, arena selector, Practice Dojo, Settings, and Global Leaderboards.
+              </p>
+            </div>
+
+            <div class="comic-panel hero-media-card">
+              <video
+                class="showcase-video"
+                controls
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                poster="/media/void-trailer-poster.webp"
+                width="960"
+                height="540"
+              >
+                <source src="/media/void-trailer.mp4" type="video/mp4" />
+                <source src="/media/void-trailer.webm" type="video/webm" />
+              </video>
+              <div class="hero-media-caption">
+                <span>LIVE GAMEPLAY REEL</span>
+                <strong>Parry Combos · 8-Streak Awakened · Void Core Impacts</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="site-container site-sections-stack">
+          <section id="mechanics" class="showcase-section" aria-labelledby="mechanics-heading">
+            <div class="section-head">
+              <span class="section-badge yellow">TIMING SYSTEM</span>
+              <h2 id="mechanics-heading" class="section-title">NO BUTTON MASHING. EVERY SWING COUNTS.</h2>
+              <p class="section-lead">
+                Void Parry rewards sharp timing and spatial awareness. Rotate toward incoming threats, judge velocity curves, and hold your streak to unlock Awakened form.
+              </p>
+            </div>
+            <div class="feature-cards-grid">
+              <article class="comic-panel feature-card">
+                <h3>PERFECT PARRY WINDOW</h3>
+                <p>
+                  Time your swing right as the shrinking cyan ring meets the incoming object: <strong>120 ms early / 30 ms late</strong> on desktop (<strong>140 ms / 40 ms</strong> on mobile touch). Deals zero damage, triggers hit-stop impact frames, and escalates your combo multiplier up to <strong>3.0×</strong>.
+                </p>
+              </article>
+              <article class="comic-panel feature-card feature-card--yellow">
+                <h3>BLOCK &amp; WHIFF DISCIPLINE</h3>
+                <p>
+                  Swinging <strong>120–300 ms early</strong> produces a Block with chip damage and resets your streak. Swinging at empty air or facing more than <strong>70°</strong> away from the incoming projectile whiffs and locks Smash for <strong>400 ms</strong>.
+                </p>
+              </article>
+              <article class="comic-panel feature-card feature-card--red">
+                <h3>AWAKENED OVERDRIVE (8 PARRIES)</h3>
+                <p>
+                  Chain <strong>8 consecutive parries</strong> to trigger an 800 ms transformation shockwave into Awakened form for <strong>10 seconds</strong>: double score gain and every early Block automatically upgrades into a full Parry until a Miss breaks your aura.
+                </p>
+              </article>
+              <article class="comic-panel feature-card">
+                <h3>TAP-TO-BEAT CALIBRATION</h3>
+                <p>
+                  Playing on Bluetooth headphones or high-latency displays? Open <strong>Settings</strong> inside the game menu to tune input/audio offset from <strong>-100 ms to +100 ms</strong> using the tap-to-beat calibration tool.
+                </p>
+              </article>
+            </div>
+          </section>
+
+          <section id="arenas" class="showcase-section" aria-labelledby="arenas-heading">
+            <div class="section-head">
+              <span class="section-badge">IN-GAME GALLERY</span>
+              <h2 id="arenas-heading" class="section-title">5 COSMIC ARENAS &amp; IMPACT FRAMES</h2>
+              <p class="section-lead">
+                Choose your stage from the in-game menu or dial in timing in the zero-damage Practice Dojo before pushing for global arena leaderboard ranks.
+              </p>
+            </div>
+            <div class="gallery-grid">
+              <figure class="comic-panel gallery-card">
+                <img src="/media/void-parry-core.webp" alt="Void Parry hero landing a golden Void Core parry impact frame in Deep Void" width="1280" height="720" loading="lazy" />
+                <figcaption><strong>Deep Void — Void Core Impact</strong><span>5.0× point Void Cores trigger gold impact frames and heavy hit-stop</span></figcaption>
+              </figure>
+              <figure class="comic-panel gallery-card">
+                <img src="/media/void-awakened.webp" alt="Awakened form glowing cyan aura surrounded by void particles in Void Parry" width="1280" height="720" loading="lazy" />
+                <figcaption><strong>Awakened Form (8-Streak)</strong><span>10-second 2× score overdrive with automatic Block-to-Parry conversion</span></figcaption>
+              </figure>
+              <figure class="comic-panel gallery-card">
+                <img src="/media/arena-rooftop.webp" alt="Void Parry Neon Rooftop skyline arena with incoming meteor and timing ring" width="1280" height="720" loading="lazy" />
+                <figcaption><strong>Neon Rooftop</strong><span>Rain-slicked city pad ringed by glowing skyscraper windows</span></figcaption>
+              </figure>
+              <figure class="comic-panel gallery-card">
+                <img src="/media/arena-desert.webp" alt="Void Parry Red Canyon desert dusk arena during an incoming projectile swing" width="1280" height="720" loading="lazy" />
+                <figcaption><strong>Red Canyon</strong><span>Dusk sandstone monoliths and warm atmospheric horizon haze</span></figcaption>
+              </figure>
+              <figure class="comic-panel gallery-card">
+                <img src="/media/arena-overpass.webp" alt="Void Parry Storm Overpass highway deck under lightning clouds" width="1280" height="720" loading="lazy" />
+                <figcaption><strong>Storm Overpass</strong><span>Lightning-lit elevated highway platform amidst heavy storm clouds</span></figcaption>
+              </figure>
+              <figure class="comic-panel gallery-card">
+                <img src="/media/arena-arctic.webp" alt="Void Parry Arctic Outpost frozen platform beneath aurora skies" width="1280" height="720" loading="lazy" />
+                <figcaption><strong>Arctic Outpost</strong><span>Frozen polar research pad beneath shimmering emerald auroras</span></figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section id="projectiles" class="showcase-section" aria-labelledby="projectiles-heading">
+            <div class="section-head">
+              <span class="section-badge yellow">17 PROJECTILE TYPES</span>
+              <h2 id="projectiles-heading" class="section-title">FROM TRAFFIC CONES TO VOID PRISMS</h2>
+              <p class="section-lead">
+                Each incoming object carries distinct travel curves, speed multipliers, and damage profiles as your run escalates.
+              </p>
+            </div>
+            <div class="projectile-chips">
+              <span class="proj-chip">Asteroid</span>
+              <span class="proj-chip">Traffic Cone</span>
+              <span class="proj-chip">Car Tire</span>
+              <span class="proj-chip">Stop Sign</span>
+              <span class="proj-chip">Satellite Shard</span>
+              <span class="proj-chip">Steel Barrel (Heavy)</span>
+              <span class="proj-chip">Fire Hydrant (Heavy)</span>
+              <span class="proj-chip">Heavy Meteor (Heavy)</span>
+              <span class="proj-chip">Volcanic Anvil</span>
+              <span class="proj-chip">Jet Turbine</span>
+              <span class="proj-chip">Plasma Sawblade</span>
+              <span class="proj-chip">Cyber Vending</span>
+              <span class="proj-chip">Cryo Lance</span>
+              <span class="proj-chip">Hunter Drone</span>
+              <span class="proj-chip">Orbital Relay</span>
+              <span class="proj-chip">Void Prism</span>
+              <span class="proj-chip proj-chip--core">Void Core (5.0× Pts)</span>
+            </div>
+          </section>
+
+          <section id="controls-faq" class="showcase-section" aria-labelledby="controls-heading">
+            <div class="two-col-grid">
+              <div class="comic-panel info-box">
+                <h2 id="controls-heading" class="section-subtitle">CONTROLS &amp; MOBILE TOUCH</h2>
+                <dl class="ctrl-list">
+                  <div><dt>WASD / Arrow Keys</dt><dd>Move across the circular arena &amp; turn within 70° toward threats</dd></div>
+                  <div><dt>Space / J / Left Click</dt><dd>Swing bat to Smash &amp; Parry incoming projectiles</dd></div>
+                  <div><dt>Esc / P</dt><dd>Pause or resume with a 3-count rhythm countdown</dd></div>
+                  <div><dt>Mobile Landscape</dt><dd>Left half drag virtual joystick + right-thumb SMASH trigger</dd></div>
+                </dl>
+              </div>
+              <div class="comic-panel info-box">
+                <h2 class="section-subtitle">FREQUENTLY ASKED QUESTIONS</h2>
+                <div class="faq-list">
+                  <details open>
+                    <summary>How do you play Void Parry?</summary>
+                    <p>Move across the arena with WASD or Arrow keys (or the left touch joystick on mobile) and press Space, J, Left Click, or Smash right as the shrinking cyan timing ring meets an incoming projectile.</p>
+                  </details>
+                  <details>
+                    <summary>Is Void Parry free and playable on mobile?</summary>
+                    <p>Yes — Void Parry runs free in modern desktop and mobile browsers with zero downloads, fullscreen landscape support, touch controls, and global arena leaderboards.</p>
+                  </details>
+                  <details>
+                    <summary>How does Awakened mode trigger?</summary>
+                    <p>Land 8 consecutive Parries without blocking, whiffing, or missing to charge the 8-segment ring and ignite Awakened form for 10 seconds.</p>
+                  </details>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <footer class="site-footer">
+            <p><strong>Void Parry</strong> · Built for <a href="https://browsergame.fun/games/void-parry/" target="_blank" rel="noopener">browsergame.fun</a></p>
+            <nav aria-label="More games on browsergame.fun">
+              <a href="https://browsergame.fun/" target="_blank" rel="noopener">Arcade Lobby</a>
+              <a href="https://stickmanduel.browsergame.fun/" target="_blank" rel="noopener">Stickman Duel</a>
+              <a href="https://roboclimb.browsergame.fun/" target="_blank" rel="noopener">Robo Climb</a>
+            </nav>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- Full-Viewport In-Game Runtime & Menu (shown in data-view="game" & ?embed=1) -->
+    <div id="game-shell" class="game-shell">
+      <canvas id="game-canvas"></canvas>
+      <canvas id="impact-canvas"></canvas>
+      <div id="screen-wipe"></div>
 
     <!-- Loading Screen (only shown if Play is clicked before background 3D preload finishes) -->
     <div id="screen-loading" class="overlay-screen hidden">
@@ -147,7 +407,7 @@
     <div id="screen-title" class="overlay-screen">
       <div class="title-header">
         <div class="title-kicker">PRECISION TIMING ACTION</div>
-        <h1 class="title-logo">VOID <span>PARRY</span></h1>
+        <div class="title-logo">VOID <span>PARRY</span></div>
         <p class="title-tagline">STAND YOUR GROUND. SMASH ON IMPACT. AWAKEN AT 8.</p>
         <div class="map-selector" role="group" aria-label="Select Arena Map">
           <button type="button" class="map-pill active" data-map="void">DEEP VOID</button>
@@ -157,23 +417,26 @@
           <button type="button" class="map-pill" data-map="arctic">ARCTIC OUTPOST</button>
         </div>
         <div class="title-actions">
-          <button id="btn-play" class="comic-btn">PLAY</button>
+          <button id="btn-play" class="comic-btn" data-testid="btn-play">PLAY</button>
           <button id="btn-howto" class="comic-btn accent-yellow">HOW TO PLAY / PRACTICE</button>
           <button id="btn-community-title" class="comic-btn secondary">LEADERBOARD &amp; COMMENTS</button>
           <button id="btn-settings-title" class="comic-btn secondary">SETTINGS</button>
           <button id="btn-fullscreen" class="comic-btn secondary">FULLSCREEN</button>
+          <button id="btn-back-site" class="comic-btn secondary back-site-btn" data-testid="btn-back-site">← GAME PAGE</button>
         </div>
         <div class="key-hints-bar">
           MOVE: WASD / ARROWS &nbsp;·&nbsp; SMASH: SPACE / J / LEFT CLICK &nbsp;·&nbsp; PAUSE: ESC / P
         </div>
-        <a
-          class="title-hub-link"
-          href="https://browsergame.fun/games/void-parry/"
-          target="_blank"
-          rel="noopener"
-        >
-          GUIDE &amp; MORE GAMES ON BROWSERGAME.FUN ↗
-        </a>
+        <div class="title-hub-row">
+          <a
+            class="title-hub-link"
+            href="https://browsergame.fun/games/void-parry/"
+            target="_blank"
+            rel="noopener"
+          >
+            GUIDE &amp; MORE GAMES ON BROWSERGAME.FUN ↗
+          </a>
+        </div>
       </div>
 
       <div class="comic-panel title-stats">
@@ -414,6 +677,7 @@
         <p style="font-size: 1.1rem; margin-bottom: 16px">Void Parry plays best in horizontal fullscreen with dual-thumb controls.</p>
         <button id="btn-enter-landscape" type="button" class="comic-btn" style="font-size: 1rem">ENTER FULLSCREEN LANDSCAPE</button>
       </div>
+    </div>
     </div>
 
     <script type="module" src="./src/main.ts"></script>

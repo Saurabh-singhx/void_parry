@@ -25,10 +25,19 @@ export class MenusController {
   private wipeEl!: HTMLElement;
   private lastPortrait = false;
   private initialized = false;
+  private isEmbedMode = false;
+  private gameOpened = false;
   private cb!: MenuCallbacks;
 
   public init(platform: PlatformMode, initialMap: MapId, cb: MenuCallbacks): void {
     document.body.dataset.platform = platform;
+    const params = new URLSearchParams(window.location.search);
+    this.isEmbedMode = params.get('embed') === '1' || params.get('lab') === '1' || params.get('lab') === 'true';
+    if (this.isEmbedMode) {
+      document.body.dataset.embed = 'true';
+      this.gameOpened = true;
+    }
+    this.syncBodyView();
     this.wipeEl = this.el('screen-wipe');
     this.cb = cb;
 
@@ -96,6 +105,13 @@ export class MenusController {
         void enterFullscreenAndLandscape().then(() => syncFs());
       });
 
+      document.querySelectorAll<HTMLElement>('[data-open-game]').forEach((btn) => {
+        btn.addEventListener('click', () => this.openGameMenu());
+      });
+      document.getElementById('btn-back-site')?.addEventListener('click', () => {
+        this.closeGameMenu();
+      });
+
       document.addEventListener('fullscreenchange', syncFs);
       document.addEventListener('webkitfullscreenchange', syncFs);
       window.addEventListener('resize', () => this.syncPortraitPrompt());
@@ -142,6 +158,26 @@ export class MenusController {
     return this.currentScreen;
   }
 
+  public openGameMenu(): void {
+    this.gameOpened = true;
+    this.cb?.onFirstGesture();
+    this.setScreen('title', false);
+  }
+
+  public closeGameMenu(): void {
+    if (this.isEmbedMode) return;
+    this.gameOpened = false;
+    this.setScreen('title', false);
+  }
+
+  private syncBodyView(): void {
+    const view = this.isEmbedMode || this.gameOpened || this.currentScreen !== 'title' ? 'game' : 'site';
+    document.body.dataset.view = view;
+    if (view === 'game') {
+      window.scrollTo(0, 0);
+    }
+  }
+
   public setScreen(screen: ScreenName, withWipe = true): void {
     if (withWipe && this.currentScreen !== screen && this.currentScreen !== 'loading') {
       this.wipeEl.classList.remove('active');
@@ -149,6 +185,7 @@ export class MenusController {
       this.wipeEl.classList.add('active');
     }
     this.currentScreen = screen;
+    this.syncBodyView();
 
     const map: Record<ScreenName, string> = {
       loading: 'screen-loading',
