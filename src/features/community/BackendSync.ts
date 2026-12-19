@@ -34,7 +34,8 @@ export class BackendSync {
     this.activeMapId = mapId;
     if (practiceMode) return;
     try {
-      await this.ensureSession();
+      const player = await this.ensureSession();
+      if (!player) return;
       const res = await bgClient.startRun('void_parry', `map:${mapId}`);
       if (this.activeMapId === mapId) {
         this.activeSessionId = res.sessionId;

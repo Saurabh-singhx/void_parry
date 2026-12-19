@@ -89,6 +89,11 @@ window.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  if (params.get('autoplay') === '1') {
+    void launchWhenReady(false);
+    return;
+  }
+
   requestAnimationFrame(() => {
     window.setTimeout(() => {
       void ensureApp();
